@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meu Remédio - Registro Simples de Doses</title>
+    <!-- Carregando Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Carregando Fonte Inter para excelente legibilidade -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        teal: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            200: '#99f6e4',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            800: '#115e59',
+                            900: '#134e4a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Estilos personalizados para animações suaves, conforto visual e acessibilidade */
+        body {
+            background-color: #f4f9f9;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .btn-main-active:active {
+            transform: scale(0.96);
+        }
+
+        .animate-check {
+            animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.65); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .slide-down {
+            animation: slideDown 0.28s ease-out forwards;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col items-center selection:bg-teal-200 selection:text-teal-900">
+
+    <!-- Container Principal -->
+    <main class="w-full max-w-md px-4 py-6 sm:py-10 flex-grow flex flex-col gap-6">
+
+        <!-- Cabeçalho com relógio e status de armazenamento local -->
+        <header class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-teal-600 text-white flex items-center justify-center shadow-md shadow-teal-600/20 shrink-0">
+                    <!-- Ícone de Cápsula / Saúde -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/>
+                        <path d="m8.5 8.5 7 7"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-slate-900 tracking-tight">Meu Remédio</h1>
+                    <p class="text-xs text-slate-500 font-medium" id="current-clock">Carregando relógio...</p>
+                </div>
+            </div>
+
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-teal-100/80 text-teal-800 shrink-0" title="Seus dados ficam salvos neste navegador">
+                <span class="w-2 h-2 rounded-full bg-teal-500"></span>
+                Salvo aqui
+            </span>
+        </header>
+
+        <!-- Resumo da Última Dose Tomada -->
+        <section aria-label="Resumo da última dose" class="bg-white rounded-3xl p-5 sm:p-6 shadow-xs border border-teal-100/90 transition-all">
+            <div class="space-y-1.5">
+                <span class="text-xs font-bold uppercase tracking-wider text-teal-700 flex items-center gap-1.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                    Última dose tomada
+                </span>
+
+                <div id="last-dose-container" class="pt-1">
+                    <!-- Conteúdo dinâmico inserido pelo JavaScript -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Área Principal: Botão Central Grande + Campo Opcional de Nome/Nota -->
+        <section aria-label="Registrar dose" class="flex flex-col items-center justify-center py-2 gap-5">
+
+            <!-- Botão Principal Grande de 1 Clique -->
+            <button id="btn-take-med" type="button"
+                class="btn-main-active group relative w-56 h-56 sm:w-60 sm:h-60 rounded-full bg-gradient-to-b from-teal-500 to-teal-600 hover:from-teal-500 hover:to-teal-700 text-white shadow-xl shadow-teal-600/30 flex flex-col items-center justify-center gap-3 transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-teal-500/40 cursor-pointer select-none">
+
+                <!-- Borda interna decorativa -->
+                <span class="absolute inset-2 rounded-full border-2 border-white/20 pointer-events-none"></span>
+
+                <!-- Estado Padrão do Botão -->
+                <div id="btn-icon-default" class="flex flex-col items-center gap-2 transition-transform duration-200 group-hover:scale-105">
+                    <div class="w-16 h-16 rounded-full bg-white/15 flex items-center justify-center mb-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-9 h-9 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 6 9 17l-5-5"/>
+                        </svg>
+                    </div>
+                    <span class="text-2xl font-extrabold tracking-tight leading-tight px-4 text-center">Tomei o<br>Remédio</span>
+                    <span class="text-xs font-medium text-teal-100 bg-teal-800/30 px-3 py-1 rounded-full">Toque para marcar agora</span>
+                </div>
+
+                <!-- Feedback Visual Imediato de Confirmação -->
+                <div id="btn-icon-success" class="hidden flex-col items-center gap-2 animate-check">
+                    <div class="w-20 h-20 rounded-full bg-white text-teal-600 flex items-center justify-center shadow-md">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 6 9 17l-5-5"/>
+                        </svg>
+                    </div>
+                    <span class="text-xl font-bold tracking-tight mt-1">Registrado!</span>
+                </div>
+            </button>
+
+            <!-- Campo Opcional para Nome do Remédio ou Observação Antes de Registrar -->
+            <div class="w-full max-w-sm">
+                <label for="med-note-input" class="sr-only">Nome do remédio ou observação (opcional)</label>
+                <div class="relative flex items-center">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 20h9"/>
+                            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                        </svg>
+                    </div>
+                    <input type="text" id="med-note-input" maxlength="60"
+                        placeholder="Nome do remédio ou nota (opcional)"
+                        class="w-full pl-10 pr-4 py-3 bg-white/85 hover:bg-white focus:bg-white text-sm text-slate-700 placeholder-slate-400 rounded-2xl border border-slate-200/90 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none transition-all shadow-2xs">
+                </div>
+                <p id="post-click-hint" class="hidden text-center text-xs text-teal-700 font-medium mt-2 slide-down">
+                    Dose marcada! Se quiser, você pode adicionar o nome do remédio direto no histórico abaixo.
+                </p>
+            </div>
+        </section>
+
+        <!-- Histórico Completo Salvo Localmente -->
+        <section aria-label="Histórico de doses" class="mt-1 flex-grow flex flex-col">
+            <div class="flex items-center justify-between mb-3 px-1">
+                <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                    Histórico
+                    <span id="history-count" class="text-xs font-semibold bg-slate-200/80 text-slate-700 px-2 py-0.5 rounded-full">0</span>
+                </h2>
+
+                <button id="btn-clear-all" type="button"
+                    class="hidden text-xs font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-3 py-1.5 rounded-xl transition-colors cursor-pointer">
+                    Limpar tudo
+                </button>
+            </div>
+
+            <div id="history-list" class="space-y-2.5 pb-8">
+                <!-- Itens inseridos dinamicamente pelo JavaScript -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Notificação Flutuante (Toast) -->
+    <div id="toast" role="status" aria-live="polite"
+        class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-4">
+        <div class="bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-lg flex items-center gap-3 text-sm font-medium whitespace-nowrap">
+            <span class="w-6 h-6 rounded-full bg-teal-500 text-white flex items-center justify-center shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 6 9 17l-5-5"/>
+                </svg>
+            </span>
+            <span id="toast-message">Dose registrada com sucesso!</span>
+        </div>
+    </div>
+
+    <!-- Modal Customizado para Confirmação e Edição de Nota -->
+    <div id="custom-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"
+        class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 animate-check">
+            <h3 id="modal-title" class="text-lg font-bold text-slate-900 mb-2">Confirmar ação</h3>
+            <p id="modal-desc" class="text-sm text-slate-600 mb-4">Tem certeza que deseja continuar?</p>
+
+            <div id="modal-input-wrapper" class="hidden mb-5">
+                <label for="modal-note-input" class="sr-only">Nome do remédio ou observação</label>
+                <input type="text" id="modal-note-input" maxlength="60" placeholder="Ex: Pressão - 50mg"
+                    class="w-full px-3.5 py-2.5 text-sm text-slate-800 bg-slate-50 border border-slate-300 rounded-xl focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 outline-none">
+            </div>
+
+            <div class="flex items-center justify-end gap-2.5">
+                <button id="modal-cancel" type="button"
+                    class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer">
+                    Cancelar
+                </button>
+                <button id="modal-confirm" type="button"
+                    class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition-colors cursor-pointer">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Meu Remédio - Lógica principal do aplicativo
+         * Persiste registros no localStorage e atualiza o tempo decorrido automaticamente.
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            const STORAGE_KEY = 'meu_remedio_doses_v1';
+
+            // Referências de elementos da interface
+            const btnTakeMed = document.getElementById('btn-take-med');
+            const btnIconDefault = document.getElementById('btn-icon-default');
+            const btnIconSuccess = document.getElementById('btn-icon-success');
+            const medNoteInput = document.getElementById('med-note-input');
+            const postClickHint = document.getElementById('post-click-hint');
+            const lastDoseContainer = document.getElementById('last-dose-container');
+            const historyList = document.getElementById('history-list');
+            const historyCount = document.getElementById('history-count');
+            const btnClearAll = document.getElementById('btn-clear-all');
+            const currentClock = document.getElementById('current-clock');
+
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toast-message');
+            const customModal = document.getElementById('custom-modal');
+            const modalTitle = document.getElementById('modal-title');
+            const modalDesc = document.getElementById('modal-desc');
+            const modalInputWrapper = document.getElementById('modal-input-wrapper');
+            const modalNoteInput = document.getElementById('modal-note-input');
+            const modalCancel = document.getElementById('modal-cancel');
+            const modalConfirm = document.getElementById('modal-confirm');
+
+            let doses = loadDoses();
+            let toastTimeout = null;
+            let buttonResetTimeout = null;
+
+            // --- PERSISTÊNCIA NO LOCALSTORAGE ---
+            function loadDoses() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) return [];
+                    const parsed = JSON.parse(raw);
+                    return Array.isArray(parsed)
+                        ? parsed.filter(item => item && typeof item.timestamp === 'number')
+                        : [];
+                } catch (error) {
+                    console.error('Falha ao carregar histórico do localStorage:', error);
+                    return [];
+                }
+            }
+
+            function saveDoses() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(doses));
+                } catch (error) {
+                    console.error('Falha ao salvar histórico no localStorage:', error);
+                    showToast('Não foi possível salvar no navegador.');
+                }
+            }
+
+            // --- FORMATAÇÃO DE DATA, HORA E TEMPO DECORRIDO ---
+            function formatTime(dateObj) {
+                return dateObj.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            }
+
+            function formatFullDate(dateObj) {
+                const weekday = dateObj.toLocaleDateString('pt-BR', { weekday: 'long' });
+                const capitalizedWeekday = weekday.charAt(0).toUpperCase() + weekday.slice(1);
+                const dateStr = dateObj.toLocaleDateString('pt-BR', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric'
+                });
+                return `${capitalizedWeekday}, ${dateStr}`;
+            }
+
+            function getRelativeDayLabel(dateObj) {
+                const now = new Date();
+                const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                const target = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+                const diffDays = Math.round((today - target) / (1000 * 60 * 60 * 24));
+
+                if (diffDays === 0) return 'Hoje';
+                if (diffDays === 1) return 'Ontem';
+                return dateObj.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '');
+            }
+
+            function getElapsedTimeText(timestamp) {
+                const diffMs = Math.max(0, Date.now() - timestamp);
+                const diffMin = Math.floor(diffMs / (1000 * 60));
+                const diffHours = Math.floor(diffMin / 60);
+                const diffDays = Math.floor(diffHours / 24);
+
+                if (diffMin < 1) return 'agora mesmo';
+                if (diffMin === 1) return 'há 1 min';
+                if (diffMin < 60) return `há ${diffMin} min`;
+
+                if (diffHours < 24) {
+                    const remMin = diffMin % 60;
+                    if (diffHours === 1) {
+                        return remMin > 0 ? `há 1h e ${remMin}min` : 'há 1 hora';
+                    }
+                    return remMin > 0 ? `há ${diffHours}h e ${remMin}min` : `há ${diffHours} horas`;
+                }
+
+                if (diffDays === 1) return 'há 1 dia';
+                return `há ${diffDays} dias`;
+            }
+
+            // --- RENDERIZAÇÃO ---
+            function updateClock() {
+                const now = new Date();
+                const day = now.toLocaleDateString('pt-BR', {
+                    weekday: 'short',
+                    day: '2-digit',
+                    month: 'short'
+                }).replace('.', '');
+                currentClock.textContent = `${day} • ${formatTime(now)}`;
+            }
+
+            function renderLastDoseCard() {
+                if (doses.length === 0) {
+                    lastDoseContainer.innerHTML = `
+                        <p class="text-lg font-semibold text-slate-700">Nenhuma dose registrada ainda</p>
+                        <p class="text-sm text-slate-500 mt-0.5">Toque no botão grande abaixo assim que tomar seu remédio.</p>
+                    `;
+                    return;
+                }
+
+                const latest = doses[0];
+                const dateObj = new Date(latest.timestamp);
+                const dayLabel = getRelativeDayLabel(dateObj);
+                const timeStr = formatTime(dateObj);
+                const elapsedText = getElapsedTimeText(latest.timestamp);
+
+                const noteBadge = latest.note
+                    ? `
+                        <div class="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-teal-50 border border-teal-200/80 text-teal-800 text-sm font-medium max-w-full">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-teal-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/>
+                                <path d="m8.5 8.5 7 7"/>
+                            </svg>
+                            <span class="truncate">${escapeHtml(latest.note)}</span>
+                        </div>
+                    `
+                    : '';
+
+                lastDoseContainer.innerHTML = `
+                    <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                        <span class="text-2xl sm:text-3xl font-extrabold text-slate-900">${dayLabel} às ${timeStr}</span>
+                        <span class="text-xs sm:text-sm font-semibold text-teal-800 bg-teal-100/90 px-2.5 py-1 rounded-full">
+                            ${elapsedText}
+                        </span>
+                    </div>
+                    ${noteBadge}
+                `;
+            }
+
+            function renderHistoryList() {
+                historyCount.textContent = doses.length;
+
+                if (doses.length === 0) {
+                    btnClearAll.classList.add('hidden');
+                    historyList.innerHTML = `
+                        <div class="bg-white/65 border border-dashed border-slate-300 rounded-3xl p-8 text-center">
+                            <p class="text-sm font-medium text-slate-600">Seu histórico de doses aparecerá aqui.</p>
+                            <p class="text-xs text-slate-400 mt-1">Tudo fica salvo automaticamente neste navegador.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                btnClearAll.classList.remove('hidden');
+
+                historyList.innerHTML = doses.map((dose, index) => {
+                    const dateObj = new Date(dose.timestamp);
+                    const timeStr = formatTime(dateObj);
+                    const fullDateStr = formatFullDate(dateObj);
+                    const isLatest = index === 0;
+
+                    return `
+                        <article class="bg-white rounded-2xl p-4 shadow-2xs border ${isLatest ? 'border-teal-300 ring-1 ring-teal-500/10' : 'border-slate-200/80'} flex items-center justify-between gap-3 transition-all">
+                            <div class="flex items-center gap-3.5 min-w-0">
+                                <div class="px-3 py-2 rounded-xl ${isLatest ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-800'} font-bold text-base shrink-0 text-center min-w-[4.5rem]">
+                                    ${timeStr}
+                                </div>
+
+                                <div class="min-w-0">
+                                    <p class="text-sm font-semibold text-slate-800 truncate">${fullDateStr}</p>
+                                    ${dose.note
+                                        ? `<p class="text-sm text-teal-700 font-medium truncate mt-0.5">${escapeHtml(dose.note)}</p>`
+                                        : `<button type="button" data-edit-id="${dose.id}" class="text-xs text-slate-400 hover:text-teal-700 underline decoration-dotted mt-0.5 cursor-pointer">+ Adicionar nome do remédio</button>`
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-1 shrink-0">
+                                ${dose.note ? `
+                                    <button type="button" data-edit-id="${dose.id}" aria-label="Editar anotação" title="Editar anotação"
+                                        class="p-2 text-slate-400 hover:text-teal-700 hover:bg-teal-50 rounded-xl transition-colors cursor-pointer">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M12 20h9"/>
+                                            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                                        </svg>
+                                    </button>
+                                ` : ''}
+
+                                <button type="button" data-delete-id="${dose.id}" aria-label="Excluir registro" title="Excluir registro"
+                                    class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M3 6h18"/>
+                                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </article>
+                    `;
+                }).join('');
+            }
+
+            function renderAll() {
+                renderLastDoseCard();
+                renderHistoryList();
+            }
+
+            // --- REGISTRO DE DOSE COM 1 CLIQUE ---
+            function registerDose() {
+                const now = Date.now();
+                const noteText = medNoteInput.value.trim();
+
+                const newDose = {
+                    id: `dose_${now}_${Math.random().toString(36).slice(2, 7)}`,
+                    timestamp: now,
+                    note: noteText
+                };
+
+                doses.unshift(newDose);
+                saveDoses();
+
+                medNoteInput.value = '';
+                if (!noteText) {
+                    postClickHint.classList.remove('hidden');
+                    setTimeout(() => postClickHint.classList.add('hidden'), 6000);
+                } else {
+                    postClickHint.classList.add('hidden');
+                }
+
+                if (navigator.vibrate) {
+                    navigator.vibrate(45);
+                }
+
+                // Feedback visual imediato no botão
+                btnIconDefault.classList.add('hidden');
+                btnIconSuccess.classList.remove('hidden');
+                btnIconSuccess.classList.add('flex');
+                btnTakeMed.classList.remove('from-teal-500', 'to-teal-600', 'hover:to-teal-700');
+                btnTakeMed.classList.add('from-emerald-500', 'to-emerald-600');
+
+                clearTimeout(buttonResetTimeout);
+                buttonResetTimeout = setTimeout(() => {
+                    btnIconSuccess.classList.add('hidden');
+                    btnIconSuccess.classList.remove('flex');
+                    btnIconDefault.classList.remove('hidden');
+                    btnTakeMed.classList.remove('from-emerald-500', 'to-emerald-600');
+                    btnTakeMed.classList.add('from-teal-500', 'to-teal-600', 'hover:to-teal-700');
+                }, 1350);
+
+                renderAll();
+                showToast(`Marcado às ${formatTime(new Date(now))}!`);
+            }
+
+            // --- MODAL CUSTOMIZADO ---
+            function openModal({
+                title,
+                description,
+                confirmText = 'Confirmar',
+                confirmColor = 'bg-rose-600 hover:bg-rose-700',
+                showInput = false,
+                initialInputValue = '',
+                onConfirm
+            }) {
+                modalTitle.textContent = title;
+                modalDesc.textContent = description;
+                modalConfirm.textContent = confirmText;
+                modalConfirm.className = `px-4 py-2.5 rounded-xl text-sm font-semibold text-white transition-colors cursor-pointer ${confirmColor}`;
+
+                if (showInput) {
+                    modalInputWrapper.classList.remove('hidden');
+                    modalNoteInput.value = initialInputValue;
+                } else {
+                    modalInputWrapper.classList.add('hidden');
+                }
+
+                customModal.classList.remove('hidden');
+
+                if (showInput) {
+                    setTimeout(() => modalNoteInput.focus(), 50);
+                }
+
+                const closeModal = () => {
+                    customModal.classList.add('hidden');
+                    modalConfirm.onclick = null;
+                    modalCancel.onclick = null;
+                    customModal.onclick = null;
+                    modalNoteInput.onkeydown = null;
+                };
+
+                modalCancel.onclick = closeModal;
+                customModal.onclick = (event) => {
+                    if (event.target === customModal) closeModal();
+                };
+
+                modalConfirm.onclick = () => {
+                    onConfirm(modalNoteInput.value.trim());
+                    closeModal();
+                };
+
+                modalNoteInput.onkeydown = (event) => {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        modalConfirm.click();
+                    } else if (event.key === 'Escape') {
+                        closeModal();
+                    }
+                };
+            }
+
+            // --- AÇÕES DO HISTÓRICO (EDITAR E EXCLUIR) ---
+            historyList.addEventListener('click', (event) => {
+                const deleteBtn = event.target.closest('[data-delete-id]');
+                if (deleteBtn) {
+                    const id = deleteBtn.getAttribute('data-delete-id');
+                    const dose = doses.find(item => item.id === id);
+                    if (!dose) return;
+
+                    const timeStr = formatTime(new Date(dose.timestamp));
+                    openModal({
+                        title: 'Excluir registro?',
+                        description: `Deseja apagar o registro das ${timeStr}? Esta ação não pode ser desfeita.`,
+                        confirmText: 'Excluir',
+                        onConfirm: () => {
+                            doses = doses.filter(item => item.id !== id);
+                            saveDoses();
+                            renderAll();
+                            showToast('Registro excluído.');
+                        }
+                    });
+                    return;
+                }
+
+                const editBtn = event.target.closest('[data-edit-id]');
+                if (editBtn) {
+                    const id = editBtn.getAttribute('data-edit-id');
+                    const dose = doses.find(item => item.id === id);
+                    if (!dose) return;
+
+                    openModal({
+                        title: 'Nome do remédio ou nota',
+                        description: 'Digite o nome do medicamento ou uma observação para este horário:',
+                        confirmText: 'Salvar nota',
+                        confirmColor: 'bg-teal-600 hover:bg-teal-700',
+                        showInput: true,
+                        initialInputValue: dose.note || '',
+                        onConfirm: (updatedNote) => {
+                            dose.note = updatedNote;
+                            saveDoses();
+                            renderAll();
+                            showToast('Anotação salva!');
+                        }
+                    });
+                }
+            });
+
+            btnClearAll.addEventListener('click', () => {
+                openModal({
+                    title: 'Limpar todo o histórico?',
+                    description: `Você tem ${doses.length} registro(s) salvo(s). Todos serão removidos permanentemente deste navegador.`,
+                    confirmText: 'Limpar tudo',
+                    onConfirm: () => {
+                        doses = [];
+                        saveDoses();
+                        renderAll();
+                        showToast('Histórico limpo.');
+                    }
+                });
+            });
+
+            btnTakeMed.addEventListener('click', registerDose);
+
+            medNoteInput.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    registerDose();
+                }
+            });
+
+            // --- UTILITÁRIOS ---
+            function showToast(message) {
+                toastMessage.textContent = message;
+                toast.classList.remove('opacity-0', 'translate-y-4');
+                toast.classList.add('opacity-100', 'translate-y-0');
+
+                clearTimeout(toastTimeout);
+                toastTimeout = setTimeout(() => {
+                    toast.classList.remove('opacity-100', 'translate-y-0');
+                    toast.classList.add('opacity-0', 'translate-y-4');
+                }, 2600);
+            }
+
+            function escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            // --- INICIALIZAÇÃO E ATUALIZAÇÃO AUTOMÁTICA ---
+            updateClock();
+            renderAll();
+
+            setInterval(() => {
+                updateClock();
+                if (doses.length > 0) {
+                    renderLastDoseCard();
+                }
+            }, 30000);
+        });
+    </script>
+</body>
+</html>
